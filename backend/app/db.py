@@ -8,9 +8,17 @@ from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import get_settings
 
+def _normalize_database_url(url: str) -> str:
+    """Ensure standard PostgreSQL URIs use the installed psycopg v3 driver."""
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
 @lru_cache
 def get_session_factory() -> sessionmaker[Session]:
-    url=get_settings().database_url
+    url=_normalize_database_url(get_settings().database_url)
     if not url: raise RuntimeError("DATABASE_URL is not configured")
     return sessionmaker(bind=create_engine(url,pool_pre_ping=True),autoflush=False,expire_on_commit=False)
 

@@ -27,6 +27,8 @@ async def database_error(_request:Request,_exc:SQLAlchemyError):
 @app.exception_handler(Exception)
 async def unexpected_error(_request:Request,_exc:Exception):
     return JSONResponse(status_code=500,content={"success":False,"message":"An unexpected server error occurred","data":None})
+@app.get("/",tags=["system"])
+def root(): return {"service":"UniEvents API","status":"ok","docs":"/docs","health":"/health"}
 @app.get("/health",tags=["system"])
 def health(): return {"status":"ok"}
 @app.get("/health/ready",tags=["system"])

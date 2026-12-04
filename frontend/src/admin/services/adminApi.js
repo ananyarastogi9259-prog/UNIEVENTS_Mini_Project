@@ -1,0 +1,20 @@
+import { api, queryString } from '../../shared/services/api.js'
+export const adminApi={
+  dashboard:()=>api.get('/admin/dashboard'),
+  analytics:()=>api.get('/admin/analytics'),
+  events:(params={})=>api.get('/admin/events',{params:queryString(params)}),
+  pendingEvents:(params={})=>api.get('/admin/events/pending',{params:queryString(params)}),
+  approveEvent:(id)=>api.patch(`/admin/events/${id}/approve`),
+  rejectEvent:(id,reason)=>api.patch(`/admin/events/${id}/reject`,{reason}),
+  clubs:(params={})=>api.get('/admin/clubs/pending',{params:queryString(params)}),
+  verifyClub:(id,approved,reason)=>api.patch(`/admin/clubs/${id}/verify`,{approved,reason}),
+  users:(params={})=>api.get('/admin/users',{params:queryString(params)}),
+  setUserStatus:(id,is_active)=>api.patch(`/admin/users/${id}/status`,{is_active}),
+  setUserRole:(id,role)=>api.patch(`/admin/users/${id}/role`,{role}),
+  categories:()=>api.get('/admin/categories'),
+  createCategory:(body)=>api.post('/admin/categories',body),
+  updateCategory:(id,body)=>api.put(`/admin/categories/${id}`,body),
+  deactivateCategory:(id)=>api.delete(`/admin/categories/${id}`),
+  activity:(params={})=>api.get('/admin/activity',{params:queryString(params)}),
+  auditLogs:(params={})=>api.get('/admin/audit-logs',{params:queryString(params)}),
+}

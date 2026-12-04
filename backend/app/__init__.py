@@ -1,0 +1,1 @@
+"""UniEvents FastAPI application package."""

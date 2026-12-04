@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --ue-bg: #F4F5FA;
+    --ue-sidebar: #F7F7FC;
+    --ue-card: #FFFFFF;
+    --ue-purple: #7546E8;
+    --ue-grad-purple: #8539E8;
+    --ue-grad-blue: #367BEF;
+    --ue-sidebar-active: #DAD4F7;
+    --ue-text: #151820;
+    --ue-text-secondary: #626779;
+    --ue-border: #E0E2E9;
+    --ue-card-shadow: 0 2px 10px rgba(21, 24, 32, 0.025);
+    --ue-wave-1: #E4DEFA;
+    --ue-wave-2: #D6CCF7;
+    --ue-mint: #D9F3E7;
+    --ue-pink: #F8DFED;
+    --ue-yellow: #FFF1D4;
+  }
+
+  .dark {
+    --ue-bg: #0E101A;
+    --ue-sidebar: #131624;
+    --ue-card: #181B2C;
+    --ue-purple: #8B5CF6;
+    --ue-grad-purple: #8B5CF6;
+    --ue-grad-blue: #3B82F6;
+    --ue-sidebar-active: #2B254D;
+    --ue-text: #F3F4FA;
+    --ue-text-secondary: #9EA4BD;
+    --ue-border: #282D45;
+    --ue-card-shadow: 0 4px 16px rgba(4, 6, 16, 0.35);
+    --ue-wave-1: #231E42;
+    --ue-wave-2: #1C1836;
+  }
+
+  html,
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--ue-bg);
+    color: var(--ue-text);
+  }
+}
+
+.ue-btn-gradient {
+  background: linear-gradient(90deg, #8539E8 0%, #367BEF 100%);
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ue-btn-gradient:hover {
+  opacity: 0.94;
+  box-shadow: 0 6px 16px rgba(117, 70, 232, 0.32);
+}
+
+.ue-btn-gradient:active {
+  transform: scale(0.98);
+}
+
+.ue-btn-purple {
+  background: linear-gradient(90deg, #7C44EC 0%, #5B6CF0 100%);
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ue-btn-purple:hover {
+  opacity: 0.93;
+}
+
+.ue-card {
+  background-color: var(--ue-card);
+  border: 1px solid var(--ue-border);
+  border-radius: 14px;
+  box-shadow: var(--ue-card-shadow);
+}
+
+.ue-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.ue-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ue-scrollbar::-webkit-scrollbar-thumb {
+  background: #D7D9E4;
+  border-radius: 9999px;
+}
+
+.dark .ue-scrollbar::-webkit-scrollbar-thumb {
+  background: #343A57;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

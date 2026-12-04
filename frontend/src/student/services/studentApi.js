@@ -1,0 +1,22 @@
+import { api, queryString } from '../../shared/services/api.js'
+export const studentApi={
+  recommendations:(limit=8)=>api.get('/student/recommendations',{params:{limit}}),
+  myEvents:(params={})=>api.get('/student/my-events',{params:queryString(params)}),
+  cancel:(eventId)=>api.delete(`/student/my-events/${eventId}`),
+  search:(body)=>api.post('/student/search',body),
+  events:(params={})=>api.get('/events',{params:queryString(params)}),
+  categories:()=>api.get('/categories'),
+  register:(id)=>api.post(`/student/events/${id}/register`),
+  favourites:()=>api.get('/student/favourites'),
+  favourite:(id)=>api.post(`/student/favourites/${id}`),
+  unfavourite:(id)=>api.delete(`/student/favourites/${id}`),
+  addFavourite:(id)=>api.post(`/student/favourites/${id}`),
+  removeFavourite:(id)=>api.delete(`/student/favourites/${id}`),
+  profile:()=>api.get('/student/profile'),
+  updateProfile:(body)=>api.put('/student/profile',body),
+  notifications:(params={})=>api.get('/student/notifications',{params:queryString(params)}),
+  markRead:(id,read)=>api.patch(`/student/notifications/${id}/read`,{read}),
+  preferences:()=>api.get('/student/preferences'),
+  updatePreferences:(body)=>api.put('/student/preferences',body),
+  feedback:(id,body)=>api.post(`/student/events/${id}/feedback`,body),
+}

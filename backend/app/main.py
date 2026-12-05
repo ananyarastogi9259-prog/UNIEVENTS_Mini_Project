@@ -1,3 +1,4 @@
+import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,8 +23,11 @@ async def validation_error(_request:Request,exc:RequestValidationError):
 async def integrity_error(_request:Request,_exc:IntegrityError):
     return JSONResponse(status_code=409,content={"success":False,"message":"The operation conflicts with existing data or a database constraint","data":None})
 @app.exception_handler(SQLAlchemyError)
-async def database_error(_request:Request,_exc:SQLAlchemyError):
-    return JSONResponse(status_code=500,content={"success":False,"message":"Database operation failed","data":None})
+async def database_error(_request:Request,exc:SQLAlchemyError):
+    logging.exception("Database error", exc_info=exc)
+    orig=getattr(exc,"orig",None)
+    code=getattr(orig,"sqlstate",None)
+    return JSONResponse(status_code=500,content={"success":False,"message":"Database operation failed","data":{"code":code} if code else None})
 @app.exception_handler(Exception)
 async def unexpected_error(_request:Request,_exc:Exception):
     return JSONResponse(status_code=500,content={"success":False,"message":"An unexpected server error occurred","data":None})
@@ -32,8 +36,23 @@ def root(): return {"service":"UniEvents API","status":"ok","docs":"/docs","heal
 @app.get("/health",tags=["system"])
 def health(): return {"status":"ok"}
 @app.get("/health/ready",tags=["system"])
-def readiness():
+def readiness(check: str | None = None):
     from app.db import get_session_factory
-    with get_session_factory()() as db: db.execute(text("select 1"))
+    with get_session_factory()() as db:
+        db.execute(text("select 1"))
+        if check == "rls":
+            db.rollback()
+            db.info["supabase_claims"] = {"sub": "00000000-0000-0000-0000-000000000000", "role": "authenticated"}
+            try:
+                from app.models.entities import User
+                from sqlalchemy import select
+                db.scalar(select(User.id).limit(1))
+                return {"status": "ready", "rls": "ok"}
+            except SQLAlchemyError as exc:
+                orig = getattr(exc, "orig", exc)
+                msg = str(orig).splitlines()[0]
+                if "://" in msg:
+                    msg = "connection error"
+                return JSONResponse(status_code=500, content={"status": "error", "code": getattr(orig, "sqlstate", None), "detail": msg})
     return {"status":"ready"}
 app.include_router(api_router,prefix="/api/v1")

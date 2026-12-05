@@ -11,7 +11,7 @@ from app.db import get_db
 from app.models.entities import (AdminAuditLog, AppRole, Attendance, AttendanceStatus, Category, Club, ClubMember, ClubMemberRole, ClubStatus, Event, EventStatus, EventTag, Feedback, MembershipStatus, Registration, RegistrationStatus, User)
 from app.schemas.api import AttendanceMark, ClubCreate, ClubVerify, EventCreate, EventUpdate
 from app.services.organizer.analytics import build_performance_report
-from app.services.shared.common import event_data, require_club_access
+from app.services.shared.common import event_data, events_data_bulk, require_club_access
 router=APIRouter(prefix="/organizer",tags=["organizer"])
 organizer=Depends(require_roles(AppRole.ORGANIZER))
 
@@ -73,7 +73,7 @@ def list_events(status_filter:EventStatus|None=None,club_id:UUID|None=None,page:
     if status_filter: base=base.where(Event.status==status_filter)
     total=db.scalar(select(func.count()).select_from(base.subquery())) or 0
     rows=db.scalars(base.order_by(Event.start_at.desc()).offset((page-1)*page_size).limit(page_size)).all()
-    return success({"items":[event_data(db,e) for e in rows],"pagination":page_info(page,page_size,total)},"Organizer events")
+    return success({"items":events_data_bulk(db,rows),"pagination":page_info(page,page_size,total)},"Organizer events")
 
 @router.get("/events/{event_id}")
 def get_event(event_id:UUID,db:Session=Depends(get_db),user:User=organizer):

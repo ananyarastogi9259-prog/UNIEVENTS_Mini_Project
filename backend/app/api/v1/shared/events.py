@@ -8,7 +8,7 @@ from app.core.responses import page_info, success
 from app.core.security import get_optional_current_user
 from app.db import get_db
 from app.models.entities import ActivityType, AppRole, Category, Event, EventStatus, EventType, StudentActivity, User
-from app.services.shared.common import event_data
+from app.services.shared.common import event_data, events_data_bulk
 from app.services.shared.common import require_club_access
 router=APIRouter(tags=["events"])
 
@@ -29,7 +29,7 @@ def list_events(q: str|None=None, category_id: UUID|None=None, event_type: Event
     if q: query=query.where(Event.title.ilike(f"%{q}%")|Event.description.ilike(f"%{q}%"))
     total=db.scalar(select(func.count()).select_from(query.subquery())) or 0
     rows=db.scalars(query.order_by(Event.start_at).offset((page-1)*page_size).limit(page_size)).all()
-    return success({"items":[event_data(db,e) for e in rows],"pagination":page_info(page,page_size,total)},"Events")
+    return success({"items":events_data_bulk(db,rows),"pagination":page_info(page,page_size,total)},"Events")
 
 @router.get("/events/{event_id}")
 def get_event(event_id: UUID, db: Session=Depends(get_db), user: User|None=Depends(get_optional_current_user)):

@@ -20,7 +20,7 @@ def _normalize_database_url(url: str) -> str:
 def get_session_factory() -> sessionmaker[Session]:
     url=_normalize_database_url(get_settings().database_url)
     if not url: raise RuntimeError("DATABASE_URL is not configured")
-    return sessionmaker(bind=create_engine(url,pool_pre_ping=True),autoflush=False,expire_on_commit=False)
+    return sessionmaker(bind=create_engine(url,pool_pre_ping=True,pool_recycle=300),autoflush=False,expire_on_commit=False)
 
 @event.listens_for(Session,"after_begin")
 def apply_request_rls_context(session:Session,_transaction,connection):

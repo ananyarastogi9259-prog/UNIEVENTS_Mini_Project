@@ -181,7 +181,7 @@ export default function LandingPage({ discoveryOnly = false }) {
                 <div key={event.id} className="ue-card overflow-hidden flex flex-col justify-between">
                   <div>
                     <div className="h-36 bg-[#ECE8FB] dark:bg-[#231F40] relative">
-                      <img src={eventImageFor(event)} alt={event.title} className="w-full h-full object-cover" />
+                      <img src={eventImageFor(event)} alt={event.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       <div className="absolute top-3 left-3">
                         <CategoryBadge category={event.category} />
                       </div>

@@ -12,28 +12,29 @@ from app.schemas.api import FeedbackCreate, NotificationRead, PreferencesUpdate,
 from app.ml.notifications.service import create_registration_confirmation
 from app.ml.recommendations.service import recommend_events
 from app.ml.smart_search.service import rank_events
-from app.services.shared.common import event_data
+from app.services.shared.common import events_data_bulk
 router=APIRouter(prefix="/student",tags=["student"])
 student=Depends(require_roles(AppRole.STUDENT))
 
 def _search_rows(db: Session, query: str):
     events=db.scalars(select(Event).where(Event.status==EventStatus.APPROVED,Event.start_at>=datetime.now(timezone.utc))).all()
+    serialized=events_data_bulk(db,events)
     result=[]
-    for event in events:
-        category=db.get(Category,event.category_id); club=db.get(Club,event.club_id)
-        tags=db.scalars(select(EventTag.tag).where(EventTag.event_id==event.id)).all()
-        result.append({**event_data(db,event),"search_text":" ".join([event.title,event.description,category.name if category else "",club.name if club else "",*tags])})
+    for payload in serialized:
+        cat_name=payload["category"]["name"] if payload["category"] else ""
+        club_name=payload["club"]["name"] if payload["club"] else ""
+        result.append({**payload,"search_text":" ".join([payload["title"],payload["description"],cat_name,club_name,*payload["tags"]])})
     return events,result
 
 @router.post("/search")
 def smart_search(payload: SearchRequest, db: Session=Depends(get_db), user: User=student):
-    events,docs=_search_rows(db,payload.query)
+    _events,docs=_search_rows(db,payload.query)
     ranked=rank_events(payload.query,docs)
-    by_id={str(e.id):e for e in events}; total=len(ranked)
+    total=len(ranked)
     selected=ranked[(payload.page-1)*payload.page_size:payload.page*payload.page_size]
     db.add(StudentActivity(id=uuid4(),student_id=user.id,activity=ActivityType.EVENT_SEARCH,query_text=payload.query))
     db.commit()
-    return success({"items":[event_data(db,by_id[item["id"]]) for item in selected],"pagination":page_info(payload.page,payload.page_size,total)},"Search results")
+    return success({"items":[{k:v for k,v in item.items() if k!="search_text"} for item in selected],"pagination":page_info(payload.page,payload.page_size,total)},"Search results")
 
 @router.get("/recommendations")
 def recommendations(limit: int=Query(10,ge=1,le=50), db: Session=Depends(get_db), user: User=student):
@@ -86,7 +87,11 @@ def my_events(page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),db:Sess
     base=select(Registration).where(Registration.student_id==user.id)
     total=db.scalar(select(func.count()).select_from(base.subquery())) or 0
     rows=db.scalars(base.order_by(Registration.registered_at.desc()).offset((page-1)*page_size).limit(page_size)).all()
-    return success({"items":[{"registration_id":str(r.id),"status":r.status.value,"registered_at":r.registered_at.isoformat(),"event":event_data(db,db.get(Event,r.event_id))} for r in rows],"pagination":page_info(page,page_size,total)},"Your registrations")
+    event_ids=[r.event_id for r in rows]
+    events_by_id={e.id:e for e in db.scalars(select(Event).where(Event.id.in_(event_ids))).all()} if event_ids else {}
+    ordered_events=[events_by_id[r.event_id] for r in rows if r.event_id in events_by_id]
+    serialized_by_id={item["id"]:item for item in events_data_bulk(db,ordered_events)}
+    return success({"items":[{"registration_id":str(r.id),"status":r.status.value,"registered_at":r.registered_at.isoformat(),"event":serialized_by_id.get(str(r.event_id))} for r in rows],"pagination":page_info(page,page_size,total)},"Your registrations")
 
 @router.delete("/my-events/{event_id}")
 def cancel_registration(event_id:UUID,db:Session=Depends(get_db),user:User=student):
@@ -117,7 +122,9 @@ def get_favourites(page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),db
     base=select(Favourite).where(Favourite.student_id==user.id)
     total=db.scalar(select(func.count()).select_from(base.subquery())) or 0
     rows=db.scalars(base.order_by(Favourite.created_at.desc()).offset((page-1)*page_size).limit(page_size)).all()
-    items=[event_data(db,db.get(Event,r.event_id)) for r in rows if db.get(Event,r.event_id)]
+    event_ids=[r.event_id for r in rows]
+    events_by_id={e.id:e for e in db.scalars(select(Event).where(Event.id.in_(event_ids))).all()} if event_ids else {}
+    items=events_data_bulk(db,[events_by_id[r.event_id] for r in rows if r.event_id in events_by_id])
     return success({"items":items,"pagination":page_info(page,page_size,total)},"Favourites")
 
 @router.post("/favourites/{event_id}")

@@ -24,8 +24,8 @@ def dashboard(db:Session=Depends(get_db),user:User=admin):
 def pending_events(page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),db:Session=Depends(get_db),user:User=admin):
     base=select(Event).where(Event.status==EventStatus.PENDING); total=db.scalar(select(func.count()).select_from(base.subquery())) or 0
     rows=db.scalars(base.order_by(Event.created_at).offset((page-1)*page_size).limit(page_size)).all()
-    from app.services.shared.common import event_data
-    return success({"items":[event_data(db,e) for e in rows],"pagination":page_info(page,page_size,total)},"Pending events")
+    from app.services.shared.common import events_data_bulk
+    return success({"items":events_data_bulk(db,rows),"pagination":page_info(page,page_size,total)},"Pending events")
 
 @router.get("/events")
 def all_events(status_filter:EventStatus|None=None,page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),db:Session=Depends(get_db),user:User=admin):
@@ -33,8 +33,8 @@ def all_events(status_filter:EventStatus|None=None,page:int=Query(1,ge=1),page_s
     if status_filter: base=base.where(Event.status==status_filter)
     total=db.scalar(select(func.count()).select_from(base.subquery())) or 0
     rows=db.scalars(base.order_by(Event.created_at.desc()).offset((page-1)*page_size).limit(page_size)).all()
-    from app.services.shared.common import event_data
-    return success({"items":[event_data(db,e) for e in rows],"pagination":page_info(page,page_size,total)},"All events")
+    from app.services.shared.common import events_data_bulk
+    return success({"items":events_data_bulk(db,rows),"pagination":page_info(page,page_size,total)},"All events")
 
 @router.patch("/events/{event_id}/approve")
 def approve_event(event_id:UUID,db:Session=Depends(get_db),user:User=admin):

@@ -1,11 +1,13 @@
 """Lazy SQLAlchemy session factory with transaction-local Supabase RLS claims."""
 from __future__ import annotations
 import json
+import os
 from collections.abc import Generator
 from functools import lru_cache
 from fastapi import HTTPException, Request
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 from app.core.config import get_settings
 
 def _normalize_database_url(url: str) -> str:
@@ -20,7 +22,16 @@ def _normalize_database_url(url: str) -> str:
 def get_session_factory() -> sessionmaker[Session]:
     url=_normalize_database_url(get_settings().database_url)
     if not url: raise RuntimeError("DATABASE_URL is not configured")
-    return sessionmaker(bind=create_engine(url,pool_pre_ping=True,pool_recycle=300),autoflush=False,expire_on_commit=False)
+    kwargs: dict = {"autoflush": False, "expire_on_commit": False}
+    engine_kwargs: dict = {}
+    if url.startswith("postgresql+psycopg://"):
+        engine_kwargs["connect_args"] = {"prepare_threshold": None, "connect_timeout": 10}
+    if os.getenv("VERCEL"):
+        engine_kwargs["poolclass"] = NullPool
+    else:
+        engine_kwargs["pool_pre_ping"] = True
+        engine_kwargs["pool_recycle"] = 300
+    return sessionmaker(bind=create_engine(url,**engine_kwargs),**kwargs)
 
 @event.listens_for(Session,"after_begin")
 def apply_request_rls_context(session:Session,_transaction,connection):

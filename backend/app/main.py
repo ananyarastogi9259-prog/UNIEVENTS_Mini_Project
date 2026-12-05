@@ -38,21 +38,23 @@ def health(): return {"status":"ok"}
 @app.get("/health/ready",tags=["system"])
 def readiness(check: str | None = None):
     from app.db import get_session_factory
-    with get_session_factory()() as db:
-        db.execute(text("select 1"))
-        if check == "rls":
-            db.rollback()
-            db.info["supabase_claims"] = {"sub": "00000000-0000-0000-0000-000000000000", "role": "authenticated"}
-            try:
+    try:
+        with get_session_factory()() as db:
+            db.execute(text("select 1"))
+            if check == "rls":
+                db.rollback()
+                db.info["supabase_claims"] = {"sub": "00000000-0000-0000-0000-000000000000", "role": "authenticated"}
                 from app.models.entities import User
                 from sqlalchemy import select
                 db.scalar(select(User.id).limit(1))
                 return {"status": "ready", "rls": "ok"}
-            except SQLAlchemyError as exc:
-                orig = getattr(exc, "orig", exc)
-                msg = str(orig).splitlines()[0]
-                if "://" in msg:
-                    msg = "connection error"
-                return JSONResponse(status_code=500, content={"status": "error", "code": getattr(orig, "sqlstate", None), "detail": msg})
-    return {"status":"ready"}
+        return {"status":"ready"}
+    except SQLAlchemyError as exc:
+        if check:
+            orig = getattr(exc, "orig", exc)
+            msg = str(orig).splitlines()[0] if orig else "unknown"
+            if "://" in msg:
+                msg = "connection error"
+            return JSONResponse(status_code=500, content={"status": "error", "type": type(orig).__name__, "code": getattr(orig, "sqlstate", None), "detail": msg})
+        raise
 app.include_router(api_router,prefix="/api/v1")
